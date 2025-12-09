@@ -2,6 +2,34 @@ import flet as ft
 from urllib.parse import urlparse, parse_qs
 import random
 import os
+import sqlite3
+import hashlib
+from datetime import datetime
+from guardar_venta import guardar_venta_desde_carrito
+
+DB_NAME = "sport.db"
+
+def validar_login(username, password):
+    """Valida el usuario y contraseña contra la base de datos."""
+    conn = sqlite3.connect(DB_NAME)
+    cursor = conn.cursor()
+
+    # Aplicamos el mismo hash que cuando guardamos la contraseña
+    hashed_password = hashlib.sha256(password.encode()).hexdigest()
+
+    cursor.execute(
+        "SELECT * FROM usuarios WHERE username = ? AND password = ?",
+        (username, hashed_password)
+    )
+
+    usuario = cursor.fetchone()
+    conn.close()
+
+    if usuario:
+        return True, usuario  # login correcto
+    else:
+        return False, None    # login incorrecto
+
 
 # --- Datos de ejemplo para la aplicación ---
 # Diccionario global que almacena el carrito: { "Nombre - Talle": cantidad }
@@ -18,59 +46,114 @@ PRODUCTOS_CALZADO = [
         "nombre": "Nike Air Max 270",
         "color": "Negro",
         "precio": 127.99,
-        "imagen": "https://via.placeholder.com/150x100/363636/FFFFFF?text=Air+Max+270",
+        "imagen": "https://static.nike.com/a/images/t_PDP_1280_v1/f_auto,q_auto:eco/8a9efd65-db93-482c-94f0-ad34a3b21265/air-max-270-mens-shoes-KkLcGR.png",
         "tipo": "Calzado"
     },
     {
         "nombre": "Adidas Ultraboost 21",
         "color": "Blanco",
         "precio": 149.99,
-        "imagen": "https://via.placeholder.com/150x100/363636/FFFFFF?text=Ultraboost+21",
+        "imagen": "https://th.bing.com/th/id/OIP.h4HMtQMJR9uzMJcZg9WHsAHaEK?w=305&h=180&c=7&r=0&o=7&cb=ucfimg2&dpr=1.3&pid=1.7&rm=3&ucfimg=1",
         "tipo": "Calzado"
     },
     {
         "nombre": "Puma RS-X Pop",
         "color": "Gris/Azul",
         "precio": 99.00,
-        "imagen": "https://via.placeholder.com/150x100/363636/FFFFFF?text=RS-X+Pop",
+        "imagen": "https://artwalk.vtexassets.com/arquivos/ids/232603/Tenis-Puma-RS-X-POP-Branco-3.jpg?v=637535099732400000",
         "tipo": "Calzado"
     },
     {
         "nombre": "Reebok Nano X2",
         "color": "Rojo",
         "precio": 110.50,
-        "imagen": "https://via.placeholder.com/150x100/363636/FFFFFF?text=Nano+X2",
+        "imagen": "https://th.bing.com/th/id/OIP.TtdCbtAkv_RtuiERct1JKAHaHa?w=176&h=180&c=7&r=0&o=7&cb=ucfimg2&dpr=1.3&pid=1.7&rm=3&ucfimg=1",
         "tipo": "Calzado"
     },
     {
         "nombre": "New Balance 990v5",
         "color": "Gris",
         "precio": 185.00,
-        "imagen": "https://via.placeholder.com/150x100/363636/FFFFFF?text=990v5",
+        "imagen": "https://th.bing.com/th/id/OIP.aRguRlzb9eTM7mQnRllmkAHaE8?w=256&h=180&c=7&r=0&o=7&cb=ucfimg2&dpr=1.3&pid=1.7&rm=3&ucfimg=1",
         "tipo": "Calzado"
     },
     {
         "nombre": "Vans Old Skool",
         "color": "Azul Marino",
         "precio": 65.00,
-        "imagen": "https://via.placeholder.com/150x100/363636/FFFFFF?text=Old+Skool",
+        "imagen": "https://th.bing.com/th/id/OIP.pL2tKKngMVBcJ3fI_0wNXQHaJ4?w=128&h=180&c=7&r=0&o=7&cb=ucfimg2&dpr=1.3&pid=1.7&rm=3&ucfimg=1",
         "tipo": "Calzado"
     },
 ]
 
 PRODUCTOS_INDUMENTARIA = [
-    {"nombre": "Camiseta principal Real Madrid", "precio": 99.99, "color": "Blanca", "tipo": "Indumentaria"},
-    {"nombre": "Camiseta principal Chelsea", "precio": 89.99, "color": "Azul", "tipo": "Indumentaria"},
-    {"nombre": "Camiseta principal Barcelona", "precio": 94.99, "color": "Azulgrana", "tipo": "Indumentaria"},
-    {"nombre": "Camiseta principal Inter de Milan", "precio": 92.50, "color": "Negro/Azul", "tipo": "Indumentaria"},
-    {"nombre": "Camiseta principal Manchester United", "precio": 97.99, "color": "Roja", "tipo": "Indumentaria"},
-    {"nombre": "Camiseta principal Olimpia", "precio": 79.99, "color": "Blanca/Negra", "tipo": "Indumentaria"},
+    {
+        "nombre": "Camiseta principal Real Madrid",
+        "precio": 99.99,
+        "color": "Blanca",
+        "tipo": "Indumentaria",
+        "imagen": "https://th.bing.com/th/id/OIP.oev6tVdWqdtqhvISC0dJ6gHaHa?w=205&h=205&c=7&r=0&o=7&cb=ucfimg2&dpr=1.3&pid=1.7&rm=3&ucfimg=1"
+    },
+    {
+        "nombre": "Camiseta principal Chelsea",
+        "precio": 89.99,
+        "color": "Azul",
+        "tipo": "Indumentaria",
+        "imagen": "https://th.bing.com/th/id/OIP.R22DRFamR3Xnk0S9ywua-wHaHa?w=207&h=207&c=7&r=0&o=7&cb=ucfimg2&dpr=1.3&pid=1.7&rm=3&ucfimg=1"
+    },
+    {
+        "nombre": "Camiseta principal Barcelona",
+        "precio": 94.99,
+        "color": "Azulgrana",
+        "tipo": "Indumentaria",
+        "imagen": "https://th.bing.com/th/id/OIP.tUCEAXJxkw3J15Ey1kw22wHaJ4?w=134&h=180&c=7&r=0&o=7&cb=ucfimg2&dpr=1.3&pid=1.7&rm=3&ucfimg=1"
+    },
+    {
+        "nombre": "Camiseta principal Inter de Milan",
+        "precio": 92.50,
+        "color": "Negro/Azul",
+        "tipo": "Indumentaria",
+        "imagen": "https://th.bing.com/th/id/OIP.sXab0Vqw6Ing8g_Apz2-UQHaHa?w=179&h=180&c=7&r=0&o=7&cb=ucfimg2&dpr=1.3&pid=1.7&rm=3&ucfimg=1"
+    },
+    {
+        "nombre": "Camiseta principal Manchester United",
+        "precio": 97.99,
+        "color": "Roja",
+        "tipo": "Indumentaria",
+        "imagen": "https://tse3.mm.bing.net/th/id/OIP.t958EazEDHbLNtrwZOygxAHaHa?cb=ucfimg2&ucfimg=1&rs=1&pid=ImgDetMain&o=7&rm=3"
+    },
+    {
+        "nombre": "Camiseta principal Olimpia",
+        "precio": 79.99,
+        "color": "Blanca/Negra",
+        "tipo": "Indumentaria",
+        "imagen": "https://th.bing.com/th/id/OIP.FehBy4d0Kjdh8vv933SpqQHaHa?w=172&h=180&c=7&r=0&o=7&dpr=1.3&pid=1.7&rm=3"
+    },
 ]
 
 TODOS_LOS_PRODUCTOS = PRODUCTOS_CALZADO + PRODUCTOS_INDUMENTARIA
 # ---------------------------------------------
 
 # --- Funciones de Utilidad ---
+# --- Funciones de Utilidad (Añadir esta) ---
+
+def filter_products(query: str):
+    """Filtra la lista global de productos por nombre."""
+    if not query:
+        return []
+    
+    query = query.strip().lower()
+    
+    # Devuelve todos los productos cuyo nombre contenga la cadena de búsqueda
+    return [
+        p for p in TODOS_LOS_PRODUCTOS 
+        if query in p["nombre"].lower()
+    ]
+
+# -------------------------------------------
+
+
+
 
 def parse_route_params(route: str):
     """Extrae los parametros de la ruta."""
@@ -81,8 +164,8 @@ def parse_route_params(route: str):
 # --- Funciones y Controles Reutilizables ---
 
 def get_product_card(page: ft.Page, product_info):
-    """Crea una tarjeta de producto con Dropdown de Talla y boton 'Anadir' directo."""
-    
+    """Crea una tarjeta de producto con Dropdown de Talla y boton 'Añadir' directo."""
+
     product_type = product_info.get("tipo", "General")
     if product_type == "Calzado":
         tallas = ["US 8", "US 9", "US 10", "US 11"] 
@@ -90,7 +173,7 @@ def get_product_card(page: ft.Page, product_info):
     else:
         tallas = ["S", "M", "L", "XL"] 
         talla_label = "Talle"
-        
+
     talla_dropdown = ft.Dropdown(
         label=talla_label,
         options=[ft.dropdown.Option(t) for t in tallas],
@@ -101,8 +184,8 @@ def get_product_card(page: ft.Page, product_info):
         text_size=12,
         content_padding=ft.padding.only(left=8, right=8, top=4, bottom=4)
     )
-    
-    # Funcion de click para anadir al carrito
+
+    # FUNCION CORREGIDA: Añadir al carrito sin redirigir
     def add_to_cart_inline(e):
         selected_size = talla_dropdown.value
         if not selected_size:
@@ -112,20 +195,19 @@ def get_product_card(page: ft.Page, product_info):
             return
         
         product_key = f"{product_info['nombre']} - Talle {selected_size}"
-        
-        # 1. LOGICA: Añadir el producto al diccionario global
         carrito_data[product_key] = carrito_data.get(product_key, 0) + 1
-        
-        # 2. FEEDBACK: Mostrar la notificación
+
+        # Feedback: solo mostrar notificación y actualizar contador
         page.snack_bar = ft.SnackBar(
-            ft.Text(f"✅ {product_info['nombre']} (Talle {selected_size}) anadido! Redirigiendo...", color=ft.Colors.WHITE),
+            ft.Text(f"✅ {product_info['nombre']} (Talle {selected_size}) añadido al carrito!", color=ft.Colors.WHITE),
             bgcolor=ft.Colors.GREEN_700,
-            duration=1000, 
+            duration=1000
         )
         page.snack_bar.open = True
-        
-        # 3. NAVEGACIÓN: Llevamos directamente a la vista del carrito
-        page.go("/cart") 
+        page.update()
+
+
+    
 
     # --- LÓGICA DE IMAGEN ---
     image_url = product_info.get("imagen")
@@ -227,15 +309,48 @@ def calculate_cart_total():
 
 
 # --- Vistas del Aplicativo (Rutas) ---
+import flet as ft
 
 def login_view(page: ft.Page, route):
-    """Vista de Iniciar Sesion (Simplificada)."""
-    
+    """Vista de Iniciar Sesión con mensaje de advertencia debajo del formulario."""
+
+    # Campos de texto
+    input_username = ft.TextField(
+        label="Correo electrónico",
+        border_color=ft.Colors.WHITE24,
+        label_style=ft.TextStyle(color=ft.Colors.WHITE54),
+        color=ft.Colors.WHITE,
+        expand=True
+    )
+
+    input_password = ft.TextField(
+        label="Contraseña",
+        password=True,
+        can_reveal_password=True,
+        border_color=ft.Colors.WHITE24,
+        label_style=ft.TextStyle(color=ft.Colors.WHITE54),
+        color=ft.Colors.WHITE,
+        expand=True
+    )
+
+    # Texto de advertencia que se actualizará
+    warning_text = ft.Text("", size=14, color=ft.Colors.RED_ACCENT_400)
+
     def iniciar_sesion(e):
-        page.snack_bar = ft.SnackBar(ft.Text("Inicio de Sesion Exitoso (Demo)"), duration=1000)
-        page.snack_bar.open = True
-        page.update()
-        page.go("/") 
+        username = input_username.value.strip()
+        password = input_password.value.strip()
+        
+        valid, usuario = validar_login(username, password)
+        
+        if valid:
+            warning_text.value = "✅ Inicio de sesión exitoso!"
+            warning_text.color = ft.Colors.GREEN_ACCENT_400
+            page.update()
+            page.go("/")  # Redirige al home
+        else:
+            warning_text.value = "❌ Usuario o contraseña incorrectos"
+            warning_text.color = ft.Colors.RED_ACCENT_400
+            page.update()
 
     return ft.View(
         "/login",
@@ -244,45 +359,51 @@ def login_view(page: ft.Page, route):
         controls=[
             ft.Column(
                 [
+                    # Logo/Ícono
                     ft.Container(
-                        content=ft.Icon(ft.Icons.EMOJI_EVENTS_ROUNDED, color=ft.Colors.RED_ACCENT_700, size=50), 
+                        content=ft.Icon(
+                            ft.Icons.EMOJI_EVENTS_ROUNDED,
+                            color=ft.Colors.RED_ACCENT_700,
+                            size=50
+                        ),
                         padding=20,
                         border_radius=50,
                         bgcolor=ft.Colors.with_opacity(0.1, ft.Colors.RED_ACCENT_700),
                         alignment=ft.alignment.center,
                     ),
                     ft.Text("SportZone", size=30, weight=ft.FontWeight.BOLD, color=ft.Colors.WHITE),
-                    ft.Text("Tu tienda deportiva de elite", size=16, color=ft.Colors.RED_ACCENT_400),
+                    ft.Text("Tu tienda deportiva de élite", size=16, color=ft.Colors.RED_ACCENT_400),
                     ft.Divider(height=40, color=ft.Colors.TRANSPARENT),
+
+                    # Contenedor del formulario
                     ft.Container(
                         content=ft.Column(
                             [
-                                ft.Text("Iniciar Sesion", size=20, weight=ft.FontWeight.BOLD, color=ft.Colors.WHITE),
+                                ft.Text("Iniciar Sesión", size=20, weight=ft.FontWeight.BOLD, color=ft.Colors.WHITE),
                                 ft.Divider(height=10, color=ft.Colors.TRANSPARENT),
-                                ft.TextField(
-                                    label="Correo electronico",
-                                    value="tu@email.com",
-                                    border_color=ft.Colors.WHITE24,
-                                    label_style=ft.TextStyle(color=ft.Colors.WHITE54),
-                                    color=ft.Colors.WHITE
+                                input_username,
+                                input_password,
+                                ft.Row(
+                                    [
+                                        ft.Text(
+                                            "¿Olvidaste tu contraseña?",
+                                            size=12,
+                                            color=ft.Colors.RED_ACCENT_400,
+                                            italic=True
+                                        )
+                                    ],
+                                    alignment=ft.MainAxisAlignment.END
                                 ),
-                                ft.TextField(
-                                    label="Contrasena",
-                                    value="********",
-                                    password=True,
-                                    can_reveal_password=True,
-                                    border_color=ft.Colors.WHITE24,
-                                    label_style=ft.TextStyle(color=ft.Colors.WHITE54),
-                                    color=ft.Colors.WHITE
-                                ),
-                                ft.Row([
-                                    ft.Text("¿Olvidaste tu contrasena?", size=12, color=ft.Colors.RED_ACCENT_400, italic=True)
-                                ], alignment=ft.MainAxisAlignment.END),
+                                ft.Divider(height=10, color=ft.Colors.TRANSPARENT),
+
+                                # Texto de advertencia
+                                warning_text,
+
                                 ft.Divider(height=20, color=ft.Colors.TRANSPARENT),
                                 ft.ElevatedButton(
-                                    text="Iniciar sesion",
-                                    icon=ft.Icons.FLASH_ON, 
-                                    on_click=iniciar_sesion, 
+                                    text="Iniciar sesión",
+                                    icon=ft.Icons.FLASH_ON,
+                                    on_click=iniciar_sesion,
                                     style=ft.ButtonStyle(
                                         bgcolor=ft.Colors.RED_ACCENT_700,
                                         color=ft.Colors.WHITE,
@@ -292,31 +413,38 @@ def login_view(page: ft.Page, route):
                                     width=float('inf')
                                 ),
                                 ft.Container(
-                                    ft.Text("💡 Demo: Haz clic en 'Iniciar sesion' para explorar", size=12, color=ft.Colors.WHITE54),
+                                    ft.Text(
+                                        "💡 Demo: Haz clic en 'Iniciar sesión' para explorar",
+                                        size=12,
+                                        color=ft.Colors.WHITE54
+                                    ),
                                     alignment=ft.alignment.center
                                 ),
                                 ft.TextButton(
-                                    text="¿No tienes cuenta? Registrate aqui",
+                                    text="¿No tienes cuenta? Regístrate aquí",
                                     style=ft.ButtonStyle(color=ft.Colors.RED_ACCENT_400),
                                     on_click=lambda e: print("Navegar a Registrarse (no implementado)")
                                 )
                             ],
                             spacing=10,
-                            alignment=ft.MainAxisAlignment.START,
+                            alignment=ft.MainAxisAlignment.START
                         ),
                         padding=20,
                         bgcolor=ft.Colors.with_opacity(0.1, ft.Colors.WHITE),
                         border_radius=15,
-                        expand=True,
+                        expand=True
                     )
                 ],
                 horizontal_alignment=ft.CrossAxisAlignment.CENTER,
                 alignment=ft.MainAxisAlignment.START,
                 expand=True,
-                scroll=ft.ScrollMode.ADAPTIVE,
-            ),
+                scroll=ft.ScrollMode.ADAPTIVE
+            )
         ]
     )
+
+
+
 
 def home_view(page: ft.Page, route):
     """Vista de Inicio con solo Calzado e Indumentaria."""
@@ -401,7 +529,71 @@ def home_view(page: ft.Page, route):
     )
 
 def search_view(page: ft.Page, route):
-    """Vista de Busqueda (Placeholder)."""
+    """Vista de Busqueda con funcionalidad de filtro."""
+
+    # 1. Contenedor de resultados
+    results_list = ft.ListView(
+        spacing=15, 
+        padding=0, 
+        expand=True
+    )
+    
+    # 2. Campo de texto para la búsqueda
+    input_search = ft.TextField(
+        label="Buscar producto por nombre (ej: Nike Air Max)", 
+        prefix_icon=ft.Icons.SEARCH,
+        border_radius=10,
+        border_color=ft.Colors.RED_ACCENT_400,
+        color=ft.Colors.WHITE,
+        # Se expande para ocupar todo el ancho
+        expand=True 
+    )
+
+    # 3. Función para ejecutar la búsqueda
+    def execute_search(e):
+        query = input_search.value
+        
+        # Filtra los productos
+        filtered = filter_products(query)
+        
+        # Genera las tarjetas de producto
+        if filtered:
+            cards = [get_product_card(page, p) for p in filtered]
+            results_list.controls = [
+                ft.Text(f"Resultados para '{query}' ({len(filtered)}):", color=ft.Colors.WHITE, weight=ft.FontWeight.BOLD),
+                *cards
+            ]
+        else:
+            results_list.controls = [
+                ft.Column(
+                    [
+                        ft.Icon(ft.Icons.SEARCH_OFF_ROUNDED, size=50, color=ft.Colors.WHITE30),
+                        ft.Text(f"No se encontraron resultados para '{query}'.", color=ft.Colors.WHITE70)
+                    ],
+                    horizontal_alignment=ft.CrossAxisAlignment.CENTER,
+                    spacing=15
+                )
+            ]
+        
+        # Actualiza la vista
+        page.update()
+
+    # 4. Botón de búsqueda
+    search_button = ft.ElevatedButton(
+        text="Buscar",
+        icon=ft.Icons.SEARCH_ROUNDED,
+        on_click=execute_search,
+        style=ft.ButtonStyle(
+            bgcolor=ft.Colors.RED_ACCENT_700,
+            color=ft.Colors.WHITE,
+            shape=ft.RoundedRectangleBorder(radius=10)
+        ),
+        height=50,
+        width=100 # Ancho fijo para el botón
+    )
+
+
+    # 5. Estructura de la vista
     return ft.View(
         "/search",
         bgcolor=ft.Colors.BLACK,
@@ -414,14 +606,20 @@ def search_view(page: ft.Page, route):
             ft.Container(
                 ft.Column(
                     [
-                        ft.Text("🔍 Escribe algo para buscar en SportZone...", color=ft.Colors.WHITE70),
-                        ft.TextField(
-                            label="Buscar", 
-                            prefix_icon=ft.Icons.SEARCH,
-                            border_radius=10,
-                            border_color=ft.Colors.RED_ACCENT_400,
-                            color=ft.Colors.WHITE
-                        )
+                        # Fila del campo de texto y botón
+                        ft.Row(
+                            [
+                                input_search,
+                                search_button
+                            ],
+                            spacing=10
+                        ),
+                        
+                        ft.Divider(height=10, color=ft.Colors.TRANSPARENT),
+
+                        # Lista de resultados
+                        ft.Text("Ingresa el nombre del producto que quieres encontrar.", color=ft.Colors.WHITE70),
+                        results_list
                     ],
                     alignment=ft.MainAxisAlignment.START,
                     expand=True
@@ -433,34 +631,7 @@ def search_view(page: ft.Page, route):
         ]
     )
 
-def favorites_view(page: ft.Page, route):
-    """Vista de Favoritos (Placeholder)."""
-    return ft.View(
-        "/favorites",
-        bgcolor=ft.Colors.BLACK,
-        padding=0,
-        controls=[
-            ft.AppBar(
-                title=ft.Text("Mis Favoritos", size=24, weight=ft.FontWeight.BOLD, color=ft.Colors.WHITE),
-                bgcolor=ft.Colors.TRANSPARENT,
-            ),
-            ft.Container(
-                ft.Column(
-                    [
-                        ft.Icon(ft.Icons.HEART_BROKEN_ROUNDED, size=50, color=ft.Colors.RED_ACCENT_700),
-                        ft.Text("Aún no tienes favoritos", size=18, color=ft.Colors.WHITE),
-                        ft.Text("Guarda productos que te gusten para verlos aquí.", size=14, color=ft.Colors.WHITE70),
-                    ],
-                    horizontal_alignment=ft.CrossAxisAlignment.CENTER,
-                    alignment=ft.MainAxisAlignment.CENTER,
-                    expand=True
-                ),
-                padding=ft.padding.only(left=20, right=20, top=20, bottom=70),
-                expand=True
-            ),
-            app_bottom_bar(page, "Favoritos")
-        ]
-    )
+
 
 def category_view(page: ft.Page, route):
     """
@@ -508,7 +679,7 @@ def category_view(page: ft.Page, route):
                         ft.GridView(
                             controls=productos_en_grid,
                             runs_count=2,
-                            child_aspect_ratio=0.6, 
+                            child_aspect_ratio=0.45, 
                             spacing=15,
                             run_spacing=15,
                             expand=True,
@@ -526,277 +697,109 @@ def category_view(page: ft.Page, route):
     )
 
 def app_bottom_bar(page: ft.Page, current_tab):
-    """Crea la barra de navegacion inferior de la aplicacion."""
-    
-    # 🆕 ACTUALIZADO: 5 Pestañas
     nav_items = [
-        ("Inicio", ft.Icons.HOME_OUTLINED, ft.Icons.HOME_ROUNDED, "/"), 
-        ("Buscar", ft.Icons.SEARCH_OUTLINED, ft.Icons.SEARCH_ROUNDED, "/search"), 
-        ("Carrito", ft.Icons.SHOPPING_CART_OUTLINED, ft.Icons.SHOPPING_CART_ROUNDED, "/cart"), 
-        ("Favoritos", ft.Icons.HEART_BROKEN_OUTLINED, ft.Icons.HEART_BROKEN_ROUNDED, "/favorites"), 
-        ("Perfil", ft.Icons.PERSON_OUTLINE_ROUNDED, ft.Icons.PERSON_ROUNDED, "/profile"), 
+        ("Inicio", ft.Icons.HOME_OUTLINED, ft.Icons.HOME_ROUNDED, "/"),
+        ("Buscar", ft.Icons.SEARCH_OUTLINED, ft.Icons.SEARCH_ROUNDED, "/search"),
+        ("Carrito", ft.Icons.SHOPPING_CART_OUTLINED, ft.Icons.SHOPPING_CART_ROUNDED, "/cart"),
+        
     ]
-    
+
     def create_nav_item(label, icon_default, icon_active, route):
-        is_active = (label == current_tab)
-        
-        current_route_base = page.route.split('?')[0]
-        if current_route_base == route:
-            is_active = True
-        
-        # Corrección para que la pestaña Inicio se vea activa en /category
-        if label == "Inicio" and current_route_base == "/category":
-            is_active = True
-        
+        is_active = (page.route.split("?")[0] == route)
         icon_color = ft.Colors.RED_ACCENT_400 if is_active else ft.Colors.WHITE54
         icon_to_use = icon_active if is_active else icon_default
-        
-        # El icono base sin el contador
-        icon_control_base = ft.Icon(icon_to_use, color=icon_color, size=24)
-        
-        final_icon_control = icon_control_base
 
-        # LÓGICA DEL CONTADOR (STACK MANUAL)
-        if label == "Carrito":
-            item_count = get_cart_item_count()
-            if item_count > 0:
-                badge_content = ft.Container(
-                    content=ft.Text(
-                        str(item_count), 
-                        size=9, 
-                        weight=ft.FontWeight.BOLD, 
-                        color=ft.Colors.WHITE 
-                    ),
-                    width=16,
-                    height=16,
-                    border_radius=8, 
-                    bgcolor=ft.Colors.RED_ACCENT_700, 
-                    alignment=ft.alignment.center,
-                    padding=ft.padding.all(0)
-                )
-                
-                final_icon_control = ft.Container(
-                    content=ft.Stack(
-                        [
-                            icon_control_base,
-                            ft.Container(
-                                badge_content,
-                                alignment=ft.alignment.top_right,
-                                top=-5,  
-                                right=-5, 
-                            ),
-                        ],
-                        width=24, 
-                        height=24, 
-                    ),
-                    width=24,
-                    height=24,
-                    alignment=ft.alignment.center,
-                )
-        # ----------------------------------------------------------------------
-        
-        # --- IMPLEMENTACIÓN DE ft.Container ---
+        # Contador carrito actualizado dinámicamente
+        if label == "Carrito" and get_cart_item_count() > 0:
+            badge = ft.Container(
+                content=ft.Text(str(get_cart_item_count()), size=10, weight=ft.FontWeight.BOLD, color=ft.Colors.WHITE),
+                width=16,
+                height=16,
+                border_radius=8,
+                bgcolor=ft.Colors.RED_ACCENT_700,
+                alignment=ft.alignment.center
+            )
+            icon_final = ft.Stack([
+                ft.Icon(icon_to_use, color=icon_color, size=24),
+                ft.Container(badge, alignment=ft.alignment.top_right, right=-5, top=-5)
+            ])
+        else:
+            icon_final = ft.Icon(icon_to_use, color=icon_color, size=24)
+
         return ft.Container(
             content=ft.Column(
-                [
-                    final_icon_control, 
-                    ft.Text(label, size=10, color=icon_color),
-                ],
-                horizontal_alignment=ft.CrossAxisAlignment.CENTER,
-                spacing=2
+                [icon_final, ft.Text(label, size=10, color=icon_color)],
+                horizontal_alignment=ft.CrossAxisAlignment.CENTER
             ),
             padding=5,
             expand=True,
             alignment=ft.alignment.center,
-            on_click=lambda e: page.go(route), # Usamos on_click del Container
+            on_click=lambda e: page.go(route)
         )
 
     return ft.Container(
-        ft.Row(
-            [create_nav_item(label, icon_def, icon_act, route) for label, icon_def, icon_act, route in nav_items],
-            alignment=ft.MainAxisAlignment.SPACE_AROUND,
-            vertical_alignment=ft.CrossAxisAlignment.CENTER,
-        ),
-        height=60,
-        bgcolor=ft.Colors.with_opacity(0.1, ft.Colors.WHITE),
-        border_radius=ft.BorderRadius(top_left=15, top_right=15, bottom_left=0, bottom_right=0),
-        alignment=ft.alignment.center,
-        margin=ft.margin.only(top=-60) 
+    ft.Row(
+        [create_nav_item(label, ic1, ic2, ruta) for label, ic1, ic2, ruta in nav_items],
+        alignment=ft.MainAxisAlignment.SPACE_AROUND
+    ),
+    height=60,
+    bgcolor=ft.Colors.with_opacity(0.1, ft.Colors.WHITE),
+    border_radius=ft.BorderRadius(top_left=15, top_right=15, bottom_left=0, bottom_right=0)
     )
 
-def create_profile_option(text, icon, badge_count=None):
-    """Crea un elemento de opcion de perfil con o sin contador."""
-    
-    badge = None
-    if badge_count is not None:
-        badge = ft.Container(
-            content=ft.Text(str(badge_count), size=12, weight=ft.FontWeight.BOLD, color=ft.Colors.WHITE),
-            width=20,
-            height=20,
-            border_radius=10,
-            bgcolor=ft.Colors.RED_ACCENT_700,
-            alignment=ft.alignment.center
-        )
 
-    return ft.Container(
-        ft.Row(
-            [
-                ft.Row(
-                    [
-                        ft.Icon(icon, color=ft.Colors.RED_ACCENT_400),
-                        ft.Text(text, color=ft.Colors.WHITE),
-                    ],
-                    spacing=15
-                ),
-                ft.Row(
-                    [
-                        badge if badge is not None else ft.Container(),
-                        ft.Icon(ft.Icons.CHEVRON_RIGHT, color=ft.Colors.WHITE54), 
-                    ],
-                    spacing=5,
-                    alignment=ft.MainAxisAlignment.END,
-                    vertical_alignment=ft.CrossAxisAlignment.CENTER
-                )
-            ],
-            alignment=ft.MainAxisAlignment.SPACE_BETWEEN
-        ),
-        padding=15,
-        bgcolor=ft.Colors.with_opacity(0.1, ft.Colors.WHITE),
-        border_radius=10,
-        on_click=lambda e: print(f"Clic en {text}") 
-    )
 
-def profile_view(page: ft.Page, route):
-    
-    def cerrar_sesion(e):
-        page.snack_bar = ft.SnackBar(ft.Text("Cerrando sesion..."), duration=1000)
-        page.snack_bar.open = True
-        page.update()
-        page.go("/login") 
 
-    return ft.View(
-        "/profile",
-        bgcolor=ft.Colors.BLACK,
-        padding=0,
-        controls=[
-            ft.Container(
-                ft.Column(
-                    [
-                        ft.Row(
-                            [
-                                ft.Container(
-                                    content=ft.Icon(ft.Icons.PERSON, color=ft.Colors.WHITE, size=40), 
-                                    width=60,
-                                    height=60,
-                                    border_radius=30,
-                                    bgcolor=ft.Colors.RED_ACCENT_700,
-                                    alignment=ft.alignment.center
-                                ),
-                                ft.Column(
-                                    [
-                                        ft.Text("Juan Perez", size=20, weight=ft.FontWeight.BOLD, color=ft.Colors.WHITE),
-                                        ft.Text("juan.perez@email.com", size=14, color=ft.Colors.WHITE70),
-                                    ],
-                                    spacing=2
-                                )
-                            ],
-                            spacing=15
-                        ),
-                        ft.Container(
-                            ft.Row(
-                                [
-                                    ft.Column(
-                                        [
-                                            ft.Text("12", size=24, weight=ft.FontWeight.BOLD, color=ft.Colors.WHITE),
-                                            ft.Text("PEDIDOS", size=12, color=ft.Colors.WHITE54),
-                                        ],
-                                        horizontal_alignment=ft.CrossAxisAlignment.CENTER
-                                    ),
-                                    ft.VerticalDivider(width=1, thickness=1, color=ft.Colors.WHITE24),
-                                    ft.Column(
-                                        [
-                                            ft.Text("245", size=30, weight=ft.FontWeight.BOLD, color=ft.Colors.RED_ACCENT_400),
-                                            ft.Text("PUNTOS", size=14, color=ft.Colors.RED_ACCENT_400),
-                                        ],
-                                        horizontal_alignment=ft.CrossAxisAlignment.CENTER
-                                    ),
-                                    ft.VerticalDivider(width=1, thickness=1, color=ft.Colors.WHITE24),
-                                    ft.Column(
-                                        [
-                                            ft.Text("3", size=24, weight=ft.FontWeight.BOLD, color=ft.Colors.WHITE),
-                                            ft.Text("EN TRANSITO", size=12, color=ft.Colors.WHITE54),
-                                        ],
-                                        horizontal_alignment=ft.CrossAxisAlignment.CENTER
-                                    ),
-                                ],
-                                alignment=ft.MainAxisAlignment.SPACE_AROUND
-                            ),
-                            margin=ft.margin.only(top=20, bottom=20),
-                            padding=ft.padding.symmetric(vertical=15),
-                            bgcolor=ft.Colors.with_opacity(0.1, ft.Colors.WHITE),
-                            border_radius=10,
-                        ),
-                        
-                        ft.Column(
-                            [
-                                create_profile_option("Mis pedidos", ft.Icons.SHOPPING_BAG_OUTLINED, 3), 
-                                create_profile_option("Direcciones", ft.Icons.LOCATION_ON_OUTLINED), 
-                                create_profile_option("Metodos de pago", ft.Icons.CREDIT_CARD_OUTLINED), 
-                                create_profile_option("Notificaciones", ft.Icons.NOTIFICATIONS_OUTLINED), 
-                                create_profile_option("Configuracion", ft.Icons.SETTINGS_OUTLINED), 
-                                create_profile_option("Ayuda y soporte", ft.Icons.HELP_OUTLINE), 
-                            ],
-                            spacing=5
-                        ),
 
-                        ft.Divider(height=20, color=ft.Colors.TRANSPARENT),
-                        
-                        ft.ElevatedButton(
-                            text="Cerrar sesion",
-                            icon=ft.Icons.LOGOUT_ROUNDED, 
-                            on_click=cerrar_sesion,
-                            style=ft.ButtonStyle(
-                                bgcolor=ft.Colors.RED_ACCENT_700,
-                                color=ft.Colors.WHITE,
-                                shape=ft.RoundedRectangleBorder(radius=10)
-                            ),
-                            height=50,
-                            width=float('inf')
-                        ),
-                    ],
-                    scroll=ft.ScrollMode.ADAPTIVE,
-                    expand=True
-                ),
-                padding=ft.padding.only(left=20, right=20, top=20, bottom=70),
-                expand=True
-            ),
-            app_bottom_bar(page, "Perfil")
-        ]
-    )
+
 
 def cart_view(page: ft.Page, route):
     """Vista de Carrito de Compras. Con botón para volver al inicio."""
-    
-    # --- Controles y Lógica interna ---
     cart_content = ft.ListView(expand=True, spacing=10, padding=0)
     subtotal_text = ft.Text("", color=ft.Colors.WHITE)
-    envio_text = ft.Text("", color=ft.Colors.GREEN_400, weight=ft.FontWeight.BOLD) 
+    envio_text = ft.Text("", color=ft.Colors.GREEN_400, weight=ft.FontWeight.BOLD)
     total_text = ft.Text("", size=20, weight=ft.FontWeight.BOLD, color=ft.Colors.RED_ACCENT_400)
-    
+
     def update_quantity(product_key, delta):
+        """Actualiza la cantidad del producto y redibuja la UI del carrito."""
         carrito_data[product_key] = carrito_data.get(product_key, 0) + delta
-        update_cart_ui()
-    
-    def handle_checkout(e):
-        page.snack_bar = ft.SnackBar(
-            ft.Text("🎉 Pago con exito. ¡Gracias por tu compra!", color=ft.Colors.WHITE),
-            bgcolor=ft.Colors.GREEN_700,
-            duration=3000,
-        )
-        page.snack_bar.open = True
-        carrito_data.clear()
+        if carrito_data[product_key] <= 0:
+            del carrito_data[product_key]
         update_cart_ui()
         page.update()
+
+    def handle_checkout(e):
+        """Procesa el pago del carrito y guarda la venta en la base de datos."""
+        if not carrito_data:
+            page.snack_bar = ft.SnackBar(ft.Text("El carrito está vacío."), duration=1500)
+            page.snack_bar.open = True
+            page.update()
+            return
+
+        all_products_by_name = {p['nombre']: p for p in TODOS_LOS_PRODUCTOS}
+        carrito_lista = []
+        for key, cantidad in carrito_data.items():
+            nombre_producto = key.split(' - Talle')[0]
+            producto_info = all_products_by_name.get(nombre_producto)
+            if producto_info:
+                carrito_lista.append({
+                    "producto": nombre_producto,
+                    "cantidad": cantidad,
+                    "precio_unitario": producto_info["precio"]
+                })
+
+        id_venta = guardar_venta_desde_carrito(carrito_lista)
+        if id_venta:
+            page.snack_bar = ft.SnackBar(
+                ft.Text(f"✅ Venta procesada correctamente! ID: {id_venta}"),
+                bgcolor=ft.Colors.GREEN_700,
+                duration=2000
+            )
+            page.snack_bar.open = True
+            carrito_data.clear()
+            update_cart_ui()
+            page.update()
+            page.go("/")
 
     checkout_button = ft.ElevatedButton(
         text="Proceder al pago",
@@ -809,17 +812,11 @@ def cart_view(page: ft.Page, route):
         height=50,
         width=float('inf')
     )
-    
+
     summary_container = ft.Container(
         ft.Column([
             ft.Row([ft.Text("Subtotal", color=ft.Colors.WHITE), subtotal_text], alignment=ft.MainAxisAlignment.SPACE_BETWEEN),
-            ft.Row([
-                ft.Column([
-                    ft.Text("Envio", color=ft.Colors.WHITE),
-                    ft.Text("¡Envio gratis en compras mayores a $100!", size=10, color=ft.Colors.GREEN_400)
-                ], spacing=1),
-                envio_text
-            ], alignment=ft.MainAxisAlignment.SPACE_BETWEEN),
+            ft.Row([ft.Text("Envio", color=ft.Colors.WHITE), envio_text], alignment=ft.MainAxisAlignment.SPACE_BETWEEN),
             ft.Divider(color=ft.Colors.WHITE24),
             ft.Row([ft.Text("Total", size=20, weight=ft.FontWeight.BOLD, color=ft.Colors.WHITE), total_text], alignment=ft.MainAxisAlignment.SPACE_BETWEEN),
         ], spacing=8),
@@ -830,145 +827,81 @@ def cart_view(page: ft.Page, route):
     )
 
     def update_cart_ui():
-        # Lógica para redibujar el contenido del carrito
+        """Redibuja el contenido del carrito."""
         subtotal, envio, total = calculate_cart_total()
         items = []
         all_products_by_name = {p['nombre']: p for p in TODOS_LOS_PRODUCTOS}
 
-        for product_key, quantity in list(carrito_data.items()):
-            if quantity > 0:
-                product_name = product_key.split(' - Talle')[0]
-                product_info = all_products_by_name.get(product_name)
+        for product_key, quantity in carrito_data.items():
+            product_name = product_key.split(' - Talle')[0]
+            talla_actual = product_key.split(' - Talle ')[-1]
+            product_info = all_products_by_name.get(product_name)
+            if not product_info:
+                continue
+            precio_unitario = product_info["precio"]
 
-                if product_info:
-                    talla_actual = product_key.split(' - Talle ')[-1]
-                    precio_unitario = product_info['precio']
-                    
-                    items.append(
-                        ft.Container(
+            items.append(
+                ft.Container(
+                    ft.Row(
+                        [
+                            ft.Image(src=product_info.get("imagen", ""), width=80, height=80, fit=ft.ImageFit.COVER),
                             ft.Column(
                                 [
-                                    ft.Row(
-                                        [
-                                            ft.Container(
-                                                width=80,
-                                                height=53,
-                                                bgcolor=ft.Colors.WHITE10,
-                                                border_radius=5,
-                                                content=ft.Icon(ft.Icons.SHOPPING_BAG_OUTLINED, color=ft.Colors.WHITE54, size=25),
-                                                alignment=ft.alignment.center
-                                            ),
-                                            ft.Column(
-                                                [
-                                                    ft.Text(product_info["nombre"], weight=ft.FontWeight.BOLD, size=14),
-                                                    ft.Text(f"Talle: {talla_actual}", size=12, color=ft.Colors.WHITE70),
-                                                    ft.Text(f"${precio_unitario:.2f} c/u", weight=ft.FontWeight.BOLD, color=ft.Colors.RED_ACCENT_400),
-                                                ],
-                                                spacing=2,
-                                                expand=True
-                                            ),
-                                            ft.Row(
-                                                [
-                                                    ft.IconButton(
-                                                        ft.Icons.REMOVE_CIRCLE_OUTLINE, 
-                                                        icon_color=ft.Colors.WHITE54,
-                                                        on_click=lambda e, k=product_key: update_quantity(k, -1)
-                                                    ),
-                                                    ft.Text(str(quantity), weight=ft.FontWeight.BOLD, color=ft.Colors.WHITE),
-                                                    ft.IconButton(
-                                                        ft.Icons.ADD_CIRCLE_OUTLINE, 
-                                                        icon_color=ft.Colors.RED_ACCENT_400,
-                                                        on_click=lambda e, k=product_key: update_quantity(k, 1)
-                                                    ),
-                                                    ft.IconButton(
-                                                        ft.Icons.DELETE_OUTLINE, 
-                                                        icon_color=ft.Colors.RED_ACCENT_700,
-                                                        on_click=lambda e, k=product_key: update_quantity(k, -quantity)
-                                                    ),
-                                                ],
-                                                spacing=0,
-                                                alignment=ft.MainAxisAlignment.CENTER
-                                            )
-                                        ],
-                                        alignment=ft.MainAxisAlignment.SPACE_BETWEEN
-                                    ),
+                                    ft.Text(product_name, weight=ft.FontWeight.BOLD, size=14),
+                                    ft.Text(f"Talle: {talla_actual}", size=12, color=ft.Colors.WHITE70),
+                                    ft.Text(f"${precio_unitario:.2f} c/u", weight=ft.FontWeight.BOLD, color=ft.Colors.RED_ACCENT_400)
                                 ],
-                                spacing=5
+                                spacing=2,
+                                expand=True
                             ),
-                            padding=10,
-                            bgcolor=ft.Colors.with_opacity(0.1, ft.Colors.WHITE),
-                            border_radius=10,
-                            margin=ft.margin.only(bottom=10)
-                        )
-                    )
-            else:
-                if product_key in carrito_data:
-                    del carrito_data[product_key] 
+                            ft.Row(
+                                [
+                                    ft.IconButton(ft.Icons.REMOVE_CIRCLE_OUTLINE, icon_color=ft.Colors.WHITE54, on_click=lambda e, k=product_key: update_quantity(k, -1)),
+                                    ft.Text(str(quantity), weight=ft.FontWeight.BOLD, color=ft.Colors.WHITE),
+                                    ft.IconButton(ft.Icons.ADD_CIRCLE_OUTLINE, icon_color=ft.Colors.RED_ACCENT_400, on_click=lambda e, k=product_key: update_quantity(k, 1)),
+                                    ft.IconButton(ft.Icons.DELETE_OUTLINE, icon_color=ft.Colors.RED_ACCENT_700, on_click=lambda e, k=product_key: update_quantity(k, -quantity))
+                                ],
+                                spacing=0,
+                                alignment=ft.MainAxisAlignment.CENTER
+                            )
+                        ],
+                        alignment=ft.MainAxisAlignment.SPACE_BETWEEN
+                    ),
+                    padding=10,
+                    bgcolor=ft.Colors.with_opacity(0.1, ft.Colors.WHITE),
+                    border_radius=10,
+                    margin=ft.margin.only(bottom=10)
+                )
+            )
+
+        if not items:
+            items = [ft.Text("El carrito está vacío", color=ft.Colors.WHITE70, size=16, weight=ft.FontWeight.BOLD)]
 
         cart_content.controls = items
         subtotal_text.value = f"${subtotal:.2f}"
         envio_text.value = str(envio)
         total_text.value = f"${total:.2f}"
-        
-        # --- LÓGICA DE CARRITO VACÍO ---
-        if not items:
-            cart_content.controls = [
-                ft.Container(
-                    ft.Column([
-                        ft.Icon(ft.Icons.SHOPPING_BAG_OUTLINED, size=50, color=ft.Colors.RED_ACCENT_700), 
-                        ft.Text("Tu carrito esta vacio", size=18, weight=ft.FontWeight.BOLD, color=ft.Colors.WHITE),
-                        ft.Text("Agrega productos para comenzar a comprar", size=14, color=ft.Colors.WHITE70),
-                    ], horizontal_alignment=ft.CrossAxisAlignment.CENTER),
-                    alignment=ft.alignment.center,
-                    expand=True
-                )
-            ]
-            checkout_button.visible = False
-            summary_container.visible = False
-        else:
-            checkout_button.visible = True
-            summary_container.visible = True
-            
-        page.update() # Se deja solo page.update() para evitar el error de "Container Control must be added to the page first"
 
-    # ------------------ CONTENEDOR PRINCIPAL DEL CARRITO ------------------
-    cart_view_content = ft.Container(
-        ft.Column(
-            [
-                cart_content, 
-                summary_container, 
-                checkout_button, 
-            ],
-            expand=True,
-            scroll=ft.ScrollMode.ADAPTIVE
-        ),
-        padding=ft.padding.only(left=20, right=20, top=0, bottom=70),
-        expand=True
-    )
-    # ---------------------------------------------------------
+    update_cart_ui()
 
-    view_instance = ft.View(
+    return ft.View(
         "/cart",
         bgcolor=ft.Colors.BLACK,
         padding=0,
         controls=[
             ft.AppBar(
-                title=ft.Text("Mi Carrito", size=24, weight=ft.FontWeight.BOLD, color=ft.Colors.WHITE),
+                title=ft.Text("Carrito de Compras", size=24, weight=ft.FontWeight.BOLD, color=ft.Colors.WHITE),
                 bgcolor=ft.Colors.TRANSPARENT,
-                toolbar_height=60,
-                leading=ft.IconButton( 
-                    ft.Icons.ARROW_BACK,
-                    icon_color=ft.Colors.WHITE,
-                    on_click=lambda e: page.go("/") # VUELVE A INICIO
-                ),
+                leading=ft.IconButton(ft.Icons.ARROW_BACK, icon_color=ft.Colors.WHITE, on_click=lambda e: page.go("/")),
             ),
-            cart_view_content,
+            ft.Container(
+                ft.Column([cart_content, summary_container, checkout_button], spacing=10, expand=True),
+                padding=ft.padding.only(left=20, right=20, top=20, bottom=70),
+                expand=True
+            ),
             app_bottom_bar(page, "Carrito")
         ]
     )
-    
-    view_instance.update_cart_ui = update_cart_ui
-    return view_instance
 
 
 # --- Logica Principal de la Aplicacion ---
@@ -984,6 +917,8 @@ def main(page: ft.Page):
     page.padding = 0
     page.horizontal_alignment = ft.CrossAxisAlignment.CENTER
     page.vertical_alignment = ft.MainAxisAlignment.START
+    page.window.width = 400
+    page.window.height = 800
     
     page.dialog = None 
     
@@ -1012,10 +947,6 @@ def main(page: ft.Page):
              view_to_add = category_view(page, route_string)
         elif current_route_base == "/cart":
             view_to_add = cart_view(page, route_string)
-        elif current_route_base == "/favorites": # 🆕 Nueva ruta
-            view_to_add = favorites_view(page, route_string)
-        elif current_route_base == "/profile":
-            view_to_add = profile_view(page, route_string)
         else:
             view_to_add = home_view(page, "/")
 
@@ -1053,4 +984,4 @@ def main(page: ft.Page):
 
 
 if __name__ == "__main__":
-    ft.app(target=main)
+    ft.app(target=main, assets_dir="imagenes")
